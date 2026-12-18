@@ -9,17 +9,14 @@
     --danger: #e74c3c;
     --info: #3498db;
 }
-
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
 body { background: var(--bg); color: var(--text); }
 
-/* Экраны */
 .screen { display: none; min-height: 100vh; }
 #login-screen { display: none; align-items: center; justify-content: center; background: linear-gradient(135deg, #d35400, #8e44ad); }
 #login-screen.active { display: flex; }
 #admin-screen.active { display: block; }
 
-/* Вход */
 .login-box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); text-align: center; width: 90%; max-width: 400px; }
 .login-box h1 { color: var(--primary); margin-bottom: 10px; font-size: 28px; }
 .login-box p { color: #666; margin-bottom: 20px; }
@@ -28,15 +25,14 @@ body { background: var(--bg); color: var(--text); }
 .login-box button { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; transition: background 0.3s; }
 .login-box button:hover { background: #b34700; }
 .error-msg { color: #ff004c; font-size: 13px; margin-top: 10px; min-height: 20px; display: block; }
+.hint-msg { color: #777; font-size: 12px; margin-top: 6px; display: block; line-height: 1.4; }
 
-/* Админка */
 #admin-screen header { background: var(--card-bg); padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 20px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
 #admin-screen header h1 { font-size: 20px; color: var(--primary); }
 .btn-logout { padding: 10px 20px; background: var(--danger); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
 .btn-logout:hover { background: #c0392b; }
 
 main { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 30px 5%; max-width: 1400px; margin: 0 auto; }
-
 .form-section, .list-section { background: var(--card-bg); padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
 .form-section h2, .list-section h2 { font-size: 18px; margin-bottom: 20px; color: var(--secondary); border-bottom: 2px solid #eee; padding-bottom: 10px; }
 
@@ -58,11 +54,71 @@ main { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 30px 5
 .size-row input[type="number"] { width: 60px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; text-align: center; }
 .size-row input[type="number"]:disabled { background: #eee; cursor: not-allowed; }
 
+/* Uzum-style загрузчик фото */
+.photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+}
+.photo-card {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e2e2e2;
+    cursor: grab;
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+.photo-card:active { cursor: grabbing; }
+.photo-card.dragover { outline: 2px dashed var(--primary); transform: scale(1.02); }
+.photo-card img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.photo-index {
+    position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,0.65); color: #fff;
+    font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 10px; z-index: 2;
+}
+.photo-main {
+    position: absolute; top: 6px; left: 32px; background: #27ae60; color: #fff;
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; z-index: 2;
+}
+.photo-del {
+    position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+    border: none; background: rgba(231, 76, 60, 0.92); color: #fff; font-size: 16px; line-height: 1;
+    cursor: pointer; z-index: 3; display: flex; align-items: center; justify-content: center;
+}
+.photo-del:hover { background: #c0392b; }
+.photo-move {
+    position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+    padding: 4px; background: linear-gradient(to top, rgba(0,0,0,0.45), transparent); z-index: 2;
+}
+.photo-move button {
+    width: 26px; height: 24px; border: none; border-radius: 6px; background: rgba(255,255,255,0.85);
+    color: #333; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.photo-move button:disabled { opacity: 0.35; cursor: default; }
+
+.photo-add-tile {
+    aspect-ratio: 3 / 4;
+    border: 2px dashed #cfcfcf;
+    border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; color: #777; font-weight: 600; font-size: 13px; text-align: center;
+    cursor: pointer; background: #fff; transition: border-color 0.2s, color 0.2s, background 0.2s;
+    padding: 8px;
+}
+.photo-add-tile:hover { border-color: var(--primary); color: var(--primary); background: #fff8f3; }
+.photo-add-tile .plus { font-size: 26px; line-height: 1; font-weight: 400; }
+.photo-add-tile small { font-size: 10px; font-weight: 500; color: #999; line-height: 1.25; }
+
 /* Список товаров */
 .products-list { display: flex; flex-direction: column; gap: 15px; }
 .product-item { display: flex; gap: 15px; padding: 15px; border: 1px solid #eee; border-radius: 12px; align-items: center; transition: box-shadow 0.3s; }
 .product-item:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
-.product-item img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; background: #eee; }
+.product-item img { width: 60px; height: 80px; object-fit: cover; object-position: center top; border-radius: 8px; background: #eee; }
 .product-info { flex-grow: 1; }
 .product-info h4 { font-size: 14px; margin-bottom: 5px; }
 .product-info p { font-size: 12px; color: #888; }
@@ -83,4 +139,5 @@ main { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 30px 5
     .form-section, .list-section { padding: 15px; }
     .product-item { flex-wrap: wrap; }
     .product-actions { width: 100%; justify-content: flex-end; }
+    .photo-grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; padding: 8px; }
 }

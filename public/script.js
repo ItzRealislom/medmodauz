@@ -9,6 +9,8 @@ function generateSizes(stockLevel) {
 
 // --- 2. ТОВАРЫ ---
 let products = [];
+let currentModalProductId = null;
+let currentModalPhotoIdx = 0;
 
 async function loadProductsFromServer() {
     try {
@@ -20,7 +22,6 @@ async function loadProductsFromServer() {
     }
 }
 
-// Вызови эту функцию при загрузке страницы
 document.addEventListener('DOMContentLoaded', loadProductsFromServer);
 
 // --- 3. UZUM СТАТИСТИКА ---
@@ -37,7 +38,7 @@ function loadUzumStats() {
 }
 document.addEventListener('DOMContentLoaded', loadUzumStats);
 
-// --- 4. ПАДАЮЩИЕ ЛИСТЬЯ (ТЕМЫ) ---
+// --- 4. ПАДАЮЩИЕ ЛИСТЬЯ ---
 const themeEmojis = {
     autumn: ['🍁', '🍂', '🍃'],
     winter: ['❄️', '❅', '❆'],
@@ -47,7 +48,7 @@ const themeEmojis = {
 
 function createLeaves(theme) {
     const container = document.getElementById('leaves-container');
-    container.innerHTML = ''; // Очищаем старые
+    container.innerHTML = '';
     const emojis = themeEmojis[theme] || themeEmojis.autumn;
     const count = 25;
     for (let i = 0; i < count; i++) {
@@ -62,7 +63,6 @@ function createLeaves(theme) {
     }
 }
 
-// Переключение темы
 function changeTheme() {
     const theme = document.getElementById('theme-select').value;
     document.body.setAttribute('data-theme', theme);
@@ -70,7 +70,6 @@ function changeTheme() {
     localStorage.setItem('medmoda-theme', theme);
 }
 
-// Инициализация темы при загрузке
 document.addEventListener('DOMContentLoaded', () => {
     const savedTheme = localStorage.getItem('medmoda-theme') || 'autumn';
     document.getElementById('theme-select').value = savedTheme;
@@ -78,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
     createLeaves(savedTheme);
 });
 
-// --- 5. РЕНДЕР ТОВАРОВ ---
+// --- 5. РЕНДЕР ТОВАРОВ (ИСПРАВЛЕНЫ ФОТО И 3:4) ---
 function renderProducts(productsToRender) {
     const container = document.getElementById('products-container');
     const noMsg = document.getElementById('no-products-msg');
@@ -91,8 +90,15 @@ function renderProducts(productsToRender) {
     noMsg.style.display = "none";
 
     productsToRender.forEach(product => {
-        const totalStock = Object.values(product.sizes).reduce((a, b) => a + b, 0);
-        
+        const sizes = product.sizes || {};
+        const totalStock = Object.values(sizes).reduce((a, b) => a + b, 0);
+
+        const photos = (product.photos && product.photos.length)
+            ? product.photos
+            : (product.img ? [product.img] : []);
+        const firstPhoto = photos[0] || 'https://via.placeholder.com/600x800?text=Нет+фото';
+        const firstVideo = (product.videos && product.videos[0]) || product.video;
+
         let stockBadge = '';
         if (totalStock === 0) {
             stockBadge = `<span class="badge out-of-stock">Нет в наличии</span>`;
@@ -102,30 +108,28 @@ function renderProducts(productsToRender) {
             stockBadge = `<span class="badge in-stock">В наличии</span>`;
         }
 
-        // Опции размеров (сортируем числовые ключи)
         let sizeOptions = '';
-        const sizeKeys = Object.keys(product.sizes).sort((a, b) => {
+        const sizeKeys = Object.keys(sizes).sort((a, b) => {
             const numA = parseInt(a), numB = parseInt(b);
             if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
             return a.localeCompare(b);
         });
-        
         for (const size of sizeKeys) {
-            const qty = product.sizes[size];
+            const qty = sizes[size];
             sizeOptions += `<option value="${size}" ${qty === 0 ? 'disabled' : ''}>${size} ${qty === 0 ? '(Нет)' : ''}</option>`;
         }
 
         const card = document.createElement('div');
         card.className = 'product-card animate-on-scroll show';
         card.innerHTML = `
-            <div class="card-media">
-                <img src="${product.img}" alt="${product.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/300x300?text=Нет+фото'">
+            <div class="card-media" onclick="openProductModal('${product.id}')" title="Нажмите, чтобы посмотреть все фото">
+                <img src="${firstPhoto}" alt="${product.name}" loading="lazy" onerror="this.src='https://via.placeholder.com/600x800?text=Нет+фото'">
+                ${photos.length > 1 ? `<span class="photo-count">📷 ${photos.length}</span>` : ''}
                 ${stockBadge}
-                ${product.video ? `<button class="btn-video" onclick="alert('Тут будет воспроизводиться видео: ${product.video}')">▶ Смотреть видео</button>` : ''}
+                ${firstVideo ? `<button class="btn-video" onclick="event.stopPropagation(); alert('Видео: ${firstVideo}')">▶ Смотреть видео</button>` : ''}
             </div>
             <h3>${product.name}</h3>
             <p class="price">${product.price.toLocaleString('ru-RU')} UZS</p>
-            
             <div class="selectors">
                 <select id="size-${product.id}" class="select-size">
                     <option value="" disabled selected>Размер</option>
@@ -139,8 +143,7 @@ function renderProducts(productsToRender) {
                     <option value="Бордовый">Цвет: Бордовый</option>
                 </select>
             </div>
-
-            <button class="btn" onclick="addToCart(${product.id}, '${product.name}', ${product.price})" data-btn="buy" ${totalStock === 0 ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}>
+            <button class="btn" onclick="addToCart(${product.id}, '${product.name.replace(/'/g, "\\'")}', ${product.price})" data-btn="buy" ${totalStock === 0 ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}>
                 ${totalStock === 0 ? 'Нет в наличии' : 'В корзину'}
             </button>
         `;
@@ -148,7 +151,128 @@ function renderProducts(productsToRender) {
     });
 }
 
-// --- 6. ФИЛЬТРАЦИЯ (С РАЗМЕРАМИ) ---
+// --- МОДАЛЬНОЕ ОКНО ТОВАРА (UZUM-STYLE ГАЛЕРЕЯ) ---
+function getModalElement() {
+    let modal = document.getElementById('product-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'product-modal';
+        modal.className = 'product-modal';
+        modal.innerHTML = `<div class="product-modal-content" id="product-modal-content"></div>`;
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeProductModal();
+        });
+        document.body.appendChild(modal);
+    }
+    return modal;
+}
+
+function openProductModal(productId) {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    currentModalProductId = productId;
+    currentModalPhotoIdx = 0;
+    const modal = getModalElement();
+    modal.classList.add('open');
+    renderProductModal();
+    document.body.style.overflow = 'hidden';
+}
+
+function closeProductModal() {
+    const modal = document.getElementById('product-modal');
+    if (modal) modal.classList.remove('open');
+    document.body.style.overflow = '';
+    currentModalProductId = null;
+}
+
+function renderProductModal() {
+    const product = products.find(p => p.id === currentModalProductId);
+    if (!product) return;
+
+    const photos = (product.photos && product.photos.length)
+        ? product.photos
+        : (product.img ? [product.img] : ['https://via.placeholder.com/600x800?text=Нет+фото']);
+    if (currentModalPhotoIdx >= photos.length) currentModalPhotoIdx = 0;
+    const mainPhoto = photos[currentModalPhotoIdx];
+
+    const sizes = product.sizes || {};
+    const totalStock = Object.values(sizes).reduce((a, b) => a + b, 0);
+    let sizeOptions = '<option value="" disabled selected>Размер</option>';
+    Object.keys(sizes).sort((a, b) => parseInt(a) - parseInt(b)).forEach(size => {
+        const qty = sizes[size];
+        sizeOptions += `<option value="${size}" ${qty === 0 ? 'disabled' : ''}>${size} ${qty === 0 ? '(Нет)' : ''}</option>`;
+    });
+
+    const colors = (product.colors && product.colors.length)
+        ? product.colors
+        : ['Белый', 'Голубой', 'Зеленый', 'Розовый', 'Бордовый'];
+    const colorOptions = colors.map(c => `<option value="${c}">Цвет: ${c}</option>`).join('');
+
+    const thumbsHtml = photos.length > 1 ? `
+        <div class="modal-thumbs">
+            ${photos.map((url, i) => `
+                <img src="${url}" class="modal-thumb ${i === currentModalPhotoIdx ? 'active' : ''}" onclick="setModalPhoto(${i})" alt="">
+            `).join('')}
+        </div>
+    ` : '';
+
+    const content = document.getElementById('product-modal-content');
+    content.innerHTML = `
+        <button class="modal-close" onclick="closeProductModal()">×</button>
+        <div class="modal-gallery">
+            <div class="modal-main-wrap">
+                ${photos.length > 1 ? `<button class="modal-arrow left" onclick="setModalPhoto(${currentModalPhotoIdx - 1})">‹</button>` : ''}
+                <img src="${mainPhoto}" class="modal-main-img" alt="${product.name}">
+                ${photos.length > 1 ? `<button class="modal-arrow right" onclick="setModalPhoto(${currentModalPhotoIdx + 1})">›</button>` : ''}
+            </div>
+            ${thumbsHtml}
+        </div>
+        <div class="modal-info">
+            <h2>${product.name}</h2>
+            <p class="modal-price">${product.price.toLocaleString('ru-RU')} UZS</p>
+            ${product.description ? `<p class="modal-desc">${product.description}</p>` : ''}
+            <div class="modal-selectors">
+                <select id="modal-size-${product.id}" class="select-size">${sizeOptions}</select>
+                <select id="modal-color-${product.id}" class="select-color">${colorOptions}</select>
+            </div>
+            <button class="btn modal-add-btn" onclick="addToCartFromModal('${product.id}')" ${totalStock === 0 ? 'disabled style="opacity:0.5;cursor:not-allowed"' : ''}>
+                ${totalStock === 0 ? 'Нет в наличии' : 'В корзину'}
+            </button>
+        </div>
+    `;
+}
+
+function setModalPhoto(index) {
+    const product = products.find(p => p.id === currentModalProductId);
+    if (!product) return;
+    const photos = (product.photos && product.photos.length)
+        ? product.photos
+        : (product.img ? [product.img] : []);
+    if (!photos.length) return;
+    currentModalPhotoIdx = (index + photos.length) % photos.length;
+    renderProductModal();
+}
+
+function addToCartFromModal(productId) {
+    const product = products.find(p => p.id === String(productId));
+    if (!product) return;
+    const sizeSelect = document.getElementById(`modal-size-${product.id}`);
+    const colorSelect = document.getElementById(`modal-color-${product.id}`);
+    if (!sizeSelect || !sizeSelect.value) {
+        alert('Пожалуйста, выберите размер!');
+        if (sizeSelect) sizeSelect.focus();
+        return;
+    }
+    const size = sizeSelect.value;
+    const color = colorSelect ? colorSelect.value : 'Белый';
+    const existing = cart.find(item => item.id === product.id && item.size === size && item.color === color);
+    if (existing) existing.qty += 1;
+    else cart.push({ id: product.id, name: product.name, price: product.price, size, color, qty: 1 });
+    updateCartUI();
+    alert('Товар добавлен в корзину!');
+}
+
+// --- 6. ФИЛЬТРАЦИЯ ---
 function applyFilters() {
     const gender = document.getElementById('filter-gender').value;
     const category = document.getElementById('filter-category').value;
@@ -160,20 +284,14 @@ function applyFilters() {
         const matchGender = gender === 'all' || p.gender === gender || p.gender === 'unisex';
         const matchCategory = category === 'all' || p.category === category;
         const matchPrice = p.price >= minPrice && p.price <= maxPrice;
-        
-        // Фильтр по размеру: товар должен иметь этот размер в наличии
         let matchSize = true;
         if (size !== 'all') {
             matchSize = p.sizes && p.sizes[size] !== undefined && p.sizes[size] > 0;
         }
-        
         return matchGender && matchCategory && matchPrice && matchSize;
     });
-
     renderProducts(filtered);
 }
-
-renderProducts(products);
 
 // --- 7. КОРЗИНА ---
 let cart = [];
@@ -181,30 +299,26 @@ function toggleCart() { document.getElementById('cart-modal').classList.toggle('
 
 function addToCart(id, name, price) {
     const sizeSelect = document.getElementById(`size-${id}`);
-    const size = sizeSelect.value;
-    
+    const size = sizeSelect ? sizeSelect.value : '';
     if (!size) {
         alert("Пожалуйста, выберите размер!");
-        sizeSelect.focus();
+        if (sizeSelect) sizeSelect.focus();
         return;
     }
-
-    const color = document.getElementById(`color-${id}`).value;
+    const colorSelect = document.getElementById(`color-${id}`);
+    const color = colorSelect ? colorSelect.value : 'Белый';
     const existing = cart.find(item => item.id === id && item.size === size && item.color === color);
-    
-    if (existing) {
-        existing.qty += 1;
-    } else {
-        cart.push({ id, name, price, size, color, qty: 1 });
-    }
-    
+    if (existing) existing.qty += 1;
+    else cart.push({ id, name, price, size, color, qty: 1 });
     updateCartUI();
-    
-    const btn = event.target;
-    const oldText = btn.textContent;
-    btn.textContent = "✔ Добавлено";
-    btn.style.background = "#28a745";
-    setTimeout(() => { btn.textContent = oldText; btn.style.background = ""; }, 1500);
+
+    const btn = event && event.target ? event.target : null;
+    if (btn) {
+        const oldText = btn.textContent;
+        btn.textContent = "✔ Добавлено";
+        btn.style.background = "#28a745";
+        setTimeout(() => { btn.textContent = oldText; btn.style.background = ""; }, 1500);
+    }
 }
 
 function removeFromCart(id, size, color) {
@@ -216,11 +330,9 @@ function updateCartUI() {
     const cartItems = document.getElementById('cart-items');
     let total = 0, count = 0;
     cartItems.innerHTML = "";
-
     cart.forEach(item => {
         total += item.price * item.qty;
         count += item.qty;
-        
         cartItems.innerHTML += `
             <div class="cart-item">
                 <div class="cart-item-info">
@@ -232,7 +344,6 @@ function updateCartUI() {
             </div>
         `;
     });
-
     document.getElementById('cart-count').textContent = count;
     document.getElementById('cart-total-price').textContent = total.toLocaleString('ru-RU');
 }
@@ -241,21 +352,17 @@ function checkoutTelegram() {
     if (cart.length === 0) return alert("Корзина пуста!");
     let msg = "Здравствуйте! Хочу сделать заказ с сайта MedModa:\n\n";
     let sum = 0;
-    
     cart.forEach((item, i) => {
         msg += `${i + 1}. ${item.name} (Размер: ${item.size}, Цвет: ${item.color}) — ${item.qty} шт. (${item.price.toLocaleString('ru-RU')} UZS)\n`;
         sum += item.price * item.qty;
     });
-    
     msg += `\nИтого: ${sum.toLocaleString('ru-RU')} UZS.\nЖду обратной связи!`;
     window.open(`https://t.me/Azamjanovna_Fotima?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 // --- 8. АНИМАЦИЯ ПРИ СКРОЛЛЕ ---
 const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) entry.target.classList.add('show');
-    });
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('show'); });
 }, { threshold: 0.1 });
 document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
 
@@ -344,8 +451,9 @@ function changeLanguage() {
         const key = el.getAttribute('data-i18n');
         if (translations[lang][key] && !el.children.length) el.textContent = translations[lang][key];
     });
-    document.getElementById('about-text').innerHTML = translations[lang].about_text;
+    const aboutEl = document.getElementById('about-text');
+    if (aboutEl) aboutEl.innerHTML = translations[lang].about_text;
     document.querySelectorAll('[data-btn="buy"]').forEach(btn => {
-        if(btn.textContent !== "✔ Добавлено" && !btn.disabled) btn.textContent = translations[lang].btn_buy;
+        if (btn.textContent !== "✔ Добавлено" && !btn.disabled) btn.textContent = translations[lang].btn_buy;
     });
 }

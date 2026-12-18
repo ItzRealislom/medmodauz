@@ -77,9 +77,14 @@
                     </div>
 
                     <div class="input-group">
-                        <label>Фото (сколько угодно, JPEG, PNG, WebP)</label>
-                        <input type="file" id="p-photos" multiple accept="image/jpeg, image/png, image/webp">
+                        <label>Фотографии (как в Uzum: 3:4, высокое качество)</label>
+                        <div id="photo-list" class="photo-grid"></div>
+                        <input type="file" id="p-photos" multiple accept="image/jpeg,image/png,image/webp" hidden>
                         <small id="photo-error" class="error-msg"></small>
+                        <small class="hint-msg">
+                            Формат: JPEG, PNG, WebP. До 5 МБ. Минимум 600×800 (рекомендуется 1080×1440, 3:4).
+                            Фото с другими пропорциями автоматически приводятся к 3:4. Перетаскивайте карточки или используйте стрелки для порядка.
+                        </small>
                     </div>
 
                     <div class="input-group">
