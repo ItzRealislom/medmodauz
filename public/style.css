@@ -230,17 +230,77 @@ select option { background: var(--light); color: var(--text); }
 
 footer { background: var(--dark); color: #aaa; text-align: center; padding: 30px; font-size: 14px; }
 
-/* --- АДАПТИВ --- */
+/* --- АДАПТИВ: ПЛАНШЕТЫ --- */
+@media (max-width: 1024px) {
+    header { padding: 12px 4%; }
+    .logo { font-size: 22px; }
+    nav a { margin: 0 10px; font-size: 14px; }
+    .hero-content h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+    .products-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .section-title { font-size: 30px; margin-bottom: 30px; }
+    .products-section, .about-section, .advantages-section, .contacts-section, .uzum-section { padding: 60px 4%; }
+    .about-content { padding: 35px; font-size: 17px; }
+    .contacts-box { padding: 35px; font-size: 17px; }
+}
+
+/* --- АДАПТИВ: ТЕЛЕФОНЫ (от 768px) --- */
 @media (max-width: 768px) {
-    header { flex-direction: column; gap: 10px; padding: 15px; }
-    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    .marquee-wrapper { margin-top: 150px; }
-    .hero-content h1 { font-size: 32px; }
-    .cart-modal { width: 100%; right: -100%; }
-    .filters-container { flex-direction: column; align-items: stretch; }
+    header { flex-direction: column; gap: 10px; padding: 12px 15px; }
+    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    nav a { margin: 0 8px; font-size: 14px; }
+    .header-right { flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .marquee-wrapper { margin-top: 180px; }
+    .hero { height: auto; min-height: 100vh; padding: 120px 15px 60px; }
+    .hero-content h1 { font-size: 2rem; }
+    .hero-content p { font-size: 16px; margin-bottom: 30px; }
+    .hero-buttons { gap: 12px; }
     .floating-badge { display: none; }
+    .cart-modal { width: 100%; right: -100%; padding: 20px; }
+    .filters-container { flex-direction: column; align-items: stretch; padding: 15px; gap: 10px; }
+    .filters-container select, .filters-container input { width: 100%; }
+    .filter-btn { width: 100%; }
     .products-grid { grid-template-columns: 1fr; gap: 20px; }
+    .product-card img { height: 240px; }
+    .about-content { padding: 25px; font-size: 16px; }
+    .contacts-box { padding: 25px; font-size: 16px; }
+    .phones a { font-size: 20px; }
+    .clients-title { font-size: 20px; margin-top: 40px; }
     .animate-on-scroll { opacity: 1 !important; transform: translateY(0) !important; transition: none !important; }
     .floating-tg { bottom: 20px; right: 20px; width: 50px; height: 50px; }
-    .header-right { flex-wrap: wrap; justify-content: center; }
+    .floating-tg img { width: 24px; height: 24px; }
+    .section-title { font-size: 26px; margin-bottom: 25px; }
+    .stat-number { font-size: 2.2rem; }
+    .uzum-stat-card { padding: 22px 15px; }
+    .adv-grid { gap: 20px; }
+    .adv-card { padding: 28px 18px; }
+    .adv-icon { font-size: 40px; margin-bottom: 12px; }
+    .adv-card h3 { font-size: 17px; }
+    .adv-card p { font-size: 14px; }
+}
+
+/* --- АДАПТИВ: МАЛЕНЬКИЕ ТЕЛЕФОНЫ (от 480px) --- */
+@media (max-width: 480px) {
+    .logo { font-size: 20px; }
+    nav a { margin: 0 5px; font-size: 13px; }
+    .header-right select { padding: 6px 8px; font-size: 12px; }
+    .hero-content h1 { font-size: 1.7rem; }
+    .hero-content p { font-size: 15px; }
+    .btn { padding: 12px 24px; font-size: 14px; }
+    .section-title { font-size: 22px; }
+    .products-section, .about-section, .advantages-section, .contacts-section, .uzum-section { padding: 45px 15px; }
+    .product-card { padding: 15px; }
+    .product-card img { height: 210px; }
+    .product-card h3 { font-size: 16px; min-height: auto; }
+    .price { font-size: 19px; }
+    .selectors { flex-direction: column; }
+    .select-size, .select-color { width: 100%; }
+    .about-content { padding: 20px; }
+    .contacts-box { padding: 20px; }
+    .phones a { font-size: 18px; }
+    .marquee { font-size: 14px; }
+    .clients-marquee { font-size: 14px; }
+    .uzum-grid { grid-template-columns: 1fr; gap: 12px; }
+    .stat-number { font-size: 2rem; }
+    .floating-tg { bottom: 15px; right: 15px; width: 46px; height: 46px; }
+    .floating-tg img { width: 22px; height: 22px; }
 }

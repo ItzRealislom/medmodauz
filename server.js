@@ -7,10 +7,11 @@ const jwt = require('jsonwebtoken');
 const cors = require('cors');
 
 const app = express();
+app.set('trust proxy', 1); // корректный IP за прокси Render
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_key_medmoda_2026'; 
+const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_key_medmoda_2026';
 
-// ПАРОЛЬ ИЗМЕНЕН НА islom2011
+// ПАРОЛЬ: islom2011
 const ADMIN_PASSWORD_HASH = bcrypt.hashSync('islom2011', 10);
 
 app.use(cors());
@@ -37,7 +38,6 @@ const storage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
     const allowedImages = ['image/jpeg', 'image/png', 'image/webp'];
     const allowedVideos = ['video/mp4', 'video/webm'];
-    
     if (file.fieldname === 'photos' && allowedImages.includes(file.mimetype)) {
         cb(null, true);
     } else if (file.fieldname === 'videos' && allowedVideos.includes(file.mimetype)) {
@@ -47,7 +47,7 @@ const fileFilter = (req, file, cb) => {
     }
 };
 
-const upload = multer({ 
+const upload = multer({
     storage: storage,
     fileFilter: fileFilter,
     limits: { fileSize: 10 * 1024 * 1024 }
@@ -57,7 +57,6 @@ const authenticateToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
     if (!token) return res.status(401).json({ error: 'Нет доступа' });
-
     jwt.verify(token, JWT_SECRET, (err, user) => {
         if (err) return res.status(403).json({ error: 'Неверный токен' });
         req.user = user;
@@ -65,31 +64,29 @@ const authenticateToken = (req, res, next) => {
     });
 };
 
-// --- API АВТОРИЗАЦИЯ ---
+// --- АВТОРИЗАЦИЯ ---
 app.post('/api/login', (req, res) => {
     const { password } = req.body;
     if (!password) return res.status(400).json({ error: 'Введите пароль' });
-    
     if (bcrypt.compareSync(password, ADMIN_PASSWORD_HASH)) {
-        const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '24h' });
+        const token = jwt.sign({ role: 'admin', ip: req.ip }, JWT_SECRET, { expiresIn: '30d' });
         res.json({ token });
     } else {
         res.status(401).json({ error: 'Неверный пароль' });
     }
 });
 
-// --- API ТОВАРЫ ---
+// --- ТОВАРЫ ---
 app.get('/api/products', (req, res) => {
     const products = JSON.parse(fs.readFileSync(productsFile, 'utf8'));
     res.json(products);
 });
 
-app.post('/api/products', authenticateToken, upload.fields([{ name: 'photos', maxCount: 6 }, { name: 'videos', maxCount: 2 }]), (req, res) => {
+app.post('/api/products', authenticateToken, upload.fields([{ name: 'photos', maxCount: 100 }, { name: 'videos', maxCount: 2 }]), (req, res) => {
     try {
         const products = JSON.parse(fs.readFileSync(productsFile, 'utf8'));
-        const photos = req.files['photos'] ? req.files['photos'].map(f => `/uploads/${f.filename}`) : [];
-        const videos = req.files['videos'] ? req.files['videos'].map(f => `/uploads/${f.filename}`) : [];
-        
+        const photos = req.files && req.files['photos'] ? req.files['photos'].map(f => `/uploads/${f.filename}`) : [];
+        const videos = req.files && req.files['videos'] ? req.files['videos'].map(f => `/uploads/${f.filename}`) : [];
         const newProduct = {
             id: Date.now().toString(),
             name: req.body.name,
@@ -100,9 +97,10 @@ app.post('/api/products', authenticateToken, upload.fields([{ name: 'photos', ma
             sizes: req.body.sizes ? JSON.parse(req.body.sizes) : {},
             colors: req.body.colors ? JSON.parse(req.body.colors) : [],
             photos: photos,
-            videos: videos
+            videos: videos,
+            img: photos[0] || '',
+            video: videos[0] || ''
         };
-        
         products.push(newProduct);
         fs.writeFileSync(productsFile, JSON.stringify(products, null, 2));
         res.status(201).json(newProduct);
@@ -111,16 +109,14 @@ app.post('/api/products', authenticateToken, upload.fields([{ name: 'photos', ma
     }
 });
 
-app.put('/api/products/:id', authenticateToken, upload.fields([{ name: 'photos', maxCount: 6 }, { name: 'videos', maxCount: 2 }]), (req, res) => {
+app.put('/api/products/:id', authenticateToken, upload.fields([{ name: 'photos', maxCount: 100 }, { name: 'videos', maxCount: 2 }]), (req, res) => {
     try {
         const products = JSON.parse(fs.readFileSync(productsFile, 'utf8'));
         const index = products.findIndex(p => p.id === req.params.id);
         if (index === -1) return res.status(404).json({ error: 'Товар не найден' });
-        
         const oldProduct = products[index];
-        const newPhotos = req.files['photos'] ? req.files['photos'].map(f => `/uploads/${f.filename}`) : [];
-        const newVideos = req.files['videos'] ? req.files['videos'].map(f => `/uploads/${f.filename}`) : [];
-        
+        const newPhotos = req.files && req.files['photos'] ? req.files['photos'].map(f => `/uploads/${f.filename}`) : [];
+        const newVideos = req.files && req.files['videos'] ? req.files['videos'].map(f => `/uploads/${f.filename}`) : [];
         const updatedProduct = {
             ...oldProduct,
             name: req.body.name || oldProduct.name,
@@ -131,9 +127,10 @@ app.put('/api/products/:id', authenticateToken, upload.fields([{ name: 'photos',
             sizes: req.body.sizes ? JSON.parse(req.body.sizes) : oldProduct.sizes,
             colors: req.body.colors ? JSON.parse(req.body.colors) : oldProduct.colors,
             photos: newPhotos.length > 0 ? newPhotos : oldProduct.photos,
-            videos: newVideos.length > 0 ? newVideos : oldProduct.videos
+            videos: newVideos.length > 0 ? newVideos : oldProduct.videos,
+            img: (newPhotos.length > 0 ? newPhotos[0] : (oldProduct.photos && oldProduct.photos[0])) || oldProduct.img || '',
+            video: (newVideos.length > 0 ? newVideos[0] : (oldProduct.videos && oldProduct.videos[0])) || oldProduct.video || ''
         };
-        
         products[index] = updatedProduct;
         fs.writeFileSync(productsFile, JSON.stringify(products, null, 2));
         res.json(updatedProduct);
@@ -153,7 +150,6 @@ app.delete('/api/products/:id', authenticateToken, (req, res) => {
     }
 });
 
-// Защита от несуществующих API маршрутов (чтобы фронтенд не ломался)
 app.use('/api', (req, res) => {
     res.status(404).json({ error: 'API маршрут не найден' });
 });
