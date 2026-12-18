@@ -158,6 +158,6 @@ app.use('/api', (req, res) => {
     res.status(404).json({ error: 'API маршрут не найден' });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Сервер запущен на порту ${PORT}`);
 });
